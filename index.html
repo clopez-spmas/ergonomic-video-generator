@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ergonomic Video Generator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#203344;font:16px system-ui}header{background:#17384b;color:white;padding:24px}h1{margin:0;font-size:26px}main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:280px 1fr;gap:20px}section{background:white;border:1px solid #d5dfe6;border-radius:12px;padding:20px}label,select{display:block;width:100%;margin:12px 0}select{padding:10px;font:inherit}canvas{width:100%;height:auto;background:#fff;border:1px solid #d5dfe6}small{color:#526575}button{padding:10px 16px;background:#176b78;color:white;border:0;border-radius:6px;font:inherit}@media(max-width:700px){main{grid-template-columns:1fr}}
+</style><header><h1>Ergonomic Video Generator</h1>Generador de secuencias sintéticas para pruebas ergonómicas</header>
+<main><section><h2>Configuración</h2><label for="view">Vista del maniquí</label><select id="view"><option value="0">Frontal</option><option value="90">Lateral derecha</option><option value="180">Posterior</option><option value="-90">Lateral izquierda</option></select><p><strong>Modelo inicial</strong><br>Postura neutra estática</p><button id="reset">Restablecer vista</button><p><small>Prototipo visual. No constituye una evaluación ergonómica ni un modelo antropométrico validado.</small></p></section><section><h2>Vista previa</h2><canvas id="canvas" width="960" height="720" aria-label="Maniquí anatómico esquemático"></canvas><p id="caption"></p></section></main>
+<script>
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),view=document.getElementById('view');
+const joints={head:[0,1.66,0],neck:[0,1.48,0],chest:[0,1.37,0],waist:[0,1.08,0],pelvis:[0,.94,0]};
+for(const s of [-1,1]){Object.assign(joints,{['shoulder'+s]:[s*.19,1.42,0],['elbow'+s]:[s*.23,1.12,0],['wrist'+s]:[s*.24,.86,0],['hand'+s]:[s*.24,.79,0],['hip'+s]:[s*.10,.94,0],['knee'+s]:[s*.10,.50,0],['ankle'+s]:[s*.10,.08,0],['toe'+s]:[s*.10,.035,.15]})}
+function draw(){const a=Number(view.value)*Math.PI/180;const project=([x,y,z])=>[480+340*(x*Math.cos(a)+z*Math.sin(a)),660-340*y];ctx.clearRect(0,0,960,720);ctx.fillStyle='#fff';ctx.fillRect(0,0,960,720);ctx.strokeStyle='#d5dfe6';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(100,660);ctx.lineTo(860,660);ctx.stroke();
+function segment(p,q,w){ctx.beginPath();ctx.moveTo(...project(joints[p]));ctx.lineTo(...project(joints[q]));ctx.lineCap='round';ctx.strokeStyle='#526c7c';ctx.lineWidth=w;ctx.stroke()}
+function joint(p,r){ctx.beginPath();ctx.arc(...project(joints[p]),r,0,Math.PI*2);ctx.fillStyle='#9bb5c2';ctx.fill();ctx.strokeStyle='#385465';ctx.lineWidth=2;ctx.stroke()}
+segment('neck','chest',25);segment('chest','waist',Math.abs(Math.cos(a))*65+40);segment('waist','pelvis',Math.abs(Math.cos(a))*50+36);
+for(const s of [-1,1]){for(const [p,q,w] of [['shoulder','elbow',27],['elbow','wrist',21],['wrist','hand',17],['hip','knee',42],['knee','ankle',30],['ankle','toe',20]])segment(p+s,q+s,w);segment('chest','shoulder'+s,32);segment('pelvis','hip'+s,38)}
+for(const s of [-1,1])for(const p of ['shoulder','elbow','wrist','hip','knee','ankle'])joint(p+s,8);
+const [hx,hy]=project(joints.head);ctx.beginPath();ctx.ellipse(hx,hy,34,43,0,0,Math.PI*2);ctx.fillStyle='#9bb5c2';ctx.fill();ctx.strokeStyle='#385465';ctx.lineWidth=2;ctx.stroke();if(Number(view.value)!==180){const d=Math.sin(a);ctx.beginPath();ctx.moveTo(hx+d*25,hy-5);ctx.lineTo(hx+d*43,hy+5);ctx.lineTo(hx+d*25,hy+9);ctx.stroke()}
+document.getElementById('caption').textContent=view.options[view.selectedIndex].text+' · Modelo esquemático · Sin movimiento';}
+view.addEventListener('change',draw);document.getElementById('reset').addEventListener('click',()=>{view.value='0';draw()});draw();
+</script></html>
