@@ -837,6 +837,7 @@ function customControls(row){
  row.querySelector('[data-unit]').textContent=(n===CROSS||fixed||n===CUSTOM_SLUMP)?'Progreso (%)':'Ángulos de ensayo (°)';
  row.querySelector('[data-range]').textContent=range[0]+' a '+range[1]+' · '+range[2];
  for(const k of ['rate','rise','hold','fall','begin','end'])field(k).disabled=g==='none'||mode==='hold'||(k==='rate'&&mode!=='repeat')||(mode==='switch'&&['hold','fall','end'].includes(k));
+ field('rise').min=mode==='switch'?0:0.1;row.querySelector('[data-rise-title]').textContent=mode==='switch'?'Transición (s; 0 = cambio directo)':'Ida (s)';
  field('level').disabled=![CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(n);row.querySelector('[data-level]').hidden=field('level').disabled;row.querySelector('[data-level-title]').textContent=n===CUSTOM_LEVEL_RETURN?'Elevación máxima del hombro (°)':'Elevación mantenida del hombro (°)';
  field('alternate').disabled=mode!=='repeat'||!['trunk','neck'].includes(g)||range[0]>=0;
  if(field('alternate').disabled)field('alternate').checked=false;
@@ -856,7 +857,7 @@ function customAddRow(){
  '<small data-unit></small><div class="fieldPair"><label>Inicial<input data-f="from" type="number" step="1" value="0"></label><label>Final<input data-f="to" type="number" step="1" value="30"></label></div><small data-range></small>'+
  '<label data-level hidden><span data-level-title>Elevación mantenida del hombro (°)</span><input data-f="level" type="number" min="30" max="90" value="30"></label><label data-alt hidden><input data-f="alternate" type="checkbox"> Alternar sentido en cada ciclo</label><label data-var hidden><input data-f="variable" type="checkbox"> Ritmo variable de traslados</label>'+
  '<label>Frecuencia (ciclos/min)<input data-f="rate" type="number" min="0.5" max="60" step="0.5" value="10"></label>'+
- '<div class="fieldPair"><label>Ida (s)<input data-f="rise" type="number" min="0.1" max="180" step="0.1" value="1"></label><label>Mantener (s)<input data-f="hold" type="number" min="0" max="180" step="0.1" value="0.2"></label></div>'+
+ '<div class="fieldPair"><label><span data-rise-title>Ida (s)</span><input data-f="rise" type="number" min="0.1" max="180" step="0.1" value="1"></label><label>Mantener (s)<input data-f="hold" type="number" min="0" max="180" step="0.1" value="0.2"></label></div>'+
  '<label>Vuelta (s)<input data-f="fall" type="number" min="0.1" max="180" step="0.1" value="1"></label>'+
  '<div class="fieldPair"><label>Inicio (s)<input data-f="begin" type="number" min="0" max="180" step="0.1" value="0"></label><label>Fin (s)<input data-f="end" type="number" min="0.1" max="180" step="0.1" placeholder="Fin del vídeo"></label></div>'+
  '<button type="button" data-remove>Quitar movimiento</button>';
@@ -913,7 +914,7 @@ function customRead(){
   const hold=mode==='hold'?frames:mode==='switch'?0:Math.round(number(row,'hold')*OCRA_FPS);
   const fall=mode==='hold'||mode==='switch'?0:Math.round(number(row,'fall')*OCRA_FPS);
   if(mode!=='hold'&&mode!=='switch'&&(rise<3||fall<3||hold<0||a===b))throw new Error('Movimiento '+(index+1)+': valores inicial/final distintos; ida y vuelta ≥ 0,1 s.');
-  if(mode==='switch'&&(rise<3||change<0||change+rise>end||a===b))throw new Error('La transición entre posturas debe caber en el vídeo y durar al menos 0,1 s.');
+  if(mode==='switch'&&(rise<0||(rise>0&&rise<3)||change<0||change>=end||change+rise>end||a===b))throw new Error('La transición debe caber en el vídeo y durar 0 s (cambio directo) o al menos 0,1 s.');
   if(n===CUSTOM_TRANSFER&&(hold<23||begin!==0||end!==frames))throw new Error('Traslado: exige al menos 0,8 s para coger/transportar/colocar y ocupar todo el vídeo.');
   const rate=mode==='repeat'?number(row,'rate'):0;
   if(mode==='repeat'&&(rate<.5||rate>60))throw new Error('Frecuencia fuera de 0,5 a 60 ciclos/min.');
@@ -972,7 +973,7 @@ function customRead(){
 function customValue(t,frame){
  if(frame<t.begin||frame>=t.end)return null;
  if(t.mode==='hold')return t.b;
- if(t.mode==='switch')return t.a+(t.b-t.a)*smooth(Math.max(0,Math.min(1,(frame-t.change)/t.rise)));
+ if(t.mode==='switch'){if(t.rise===0)return frame<t.change?t.a:t.b;return t.a+(t.b-t.a)*smooth(Math.max(0,Math.min(1,(frame-t.change)/t.rise)));}
  const elapsed=frame-t.begin,k=Math.floor(elapsed/t.period+1e-9);
  if(k>=t.cycles)return t.a;
  const f=elapsed-k*t.period;
@@ -1051,7 +1052,7 @@ function customPose(state){
 function customPreflight(){
  const inspect=new Set([0,customPlan.frames-1]);
  for(const t of customPlan.tracks){
-  if(t.mode==='switch'){inspect.add(t.change);inspect.add(t.change+Math.floor(t.rise/2));inspect.add(Math.min(customPlan.frames-1,t.change+t.rise));continue;}
+  if(t.mode==='switch'){inspect.add(Math.max(0,t.change-1));inspect.add(t.change);inspect.add(t.change+Math.floor(t.rise/2));inspect.add(Math.min(customPlan.frames-1,t.change+t.rise));continue;}
   // Primer y último ciclo: extremos y puntos intermedios. El resto de
   // posiciones se comprueba durante el renderizado de cada fotograma.
   for(const k of new Set([0,t.cycles-1])){
@@ -1304,7 +1305,7 @@ const templates={
  'OCRA-06':{title:'Hombro bajo',tracks:[cfg(CUSTOM_LEVEL_RETURN,100,{rate:20,level:30})]},
  'OCRA-07':{title:'Hombro medio',tracks:[cfg(CUSTOM_LEVEL_RETURN,100,{rate:20,level:60})]},
  'OCRA-08':{title:'Hombro alto',tracks:[cfg(CUSTOM_LEVEL_RETURN,100,{rate:20,level:90})]},
- 'OCRA-09':{title:'Hombro estático',signal:'startreturn',tracks:[cfg(SHOULDER,0,{from:90,mode:'switch',begin:30,rise:1})]},
+ 'OCRA-09':{title:'Hombro estático',signal:'startreturn',tracks:[cfg(SHOULDER,0,{from:90,mode:'switch',begin:30,rise:0})]},
  'OCRA-10':{title:'Codo',tracks:[cfg(ELBOW,110,{rate:20})]},
  'OCRA-11':{title:'Muñeca',tracks:[cfg('Muñeca: flexión / extensión',35,{from:-35,rate:20,rise:1,fall:1})]},
  'OCRA-12':{title:'Pronación/supinación',tracks:[cfg('Antebrazo: pronación / supinación',65,{from:-65,rate:20})]},
