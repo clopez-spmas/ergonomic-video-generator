@@ -802,13 +802,13 @@ function ocraDraw(frame){
 const ocraBase=document.createElement('canvas');ocraBase.width=OCRA_WIDTH;ocraBase.height=OCRA_HEIGHT;
 const ocraBaseCtx=ocraBase.getContext('2d',{alpha:false});
 // Editor directo de pautas de movimiento (sin archivos de configuración).
-const CUSTOM_REACH='Brazo: alcance frontal al objeto',CUSTOM_LEVEL='Brazo: toque con hombro elevado',CUSTOM_TRANSFER='Brazo: recoger, transportar y colocar',CUSTOM_SLUMP='Tronco: convexidad lumbar sentado';
+const CUSTOM_REACH='Brazo: alcance frontal al objeto',CUSTOM_LEVEL='Brazo: toque con hombro elevado',CUSTOM_LEVEL_RETURN='Brazo: toque elevado y retorno a neutra',CUSTOM_TRANSFER='Brazo: recoger, transportar y colocar',CUSTOM_SLUMP='Tronco: convexidad lumbar sentado';
 const CUSTOM_NONE='Sin movimiento';
-const customRanges={...ranges,[CUSTOM_REACH]:[0,100,'progreso del alcance frontal'],[CUSTOM_LEVEL]:[0,100,'progreso del toque con hombro mantenido'],[CUSTOM_TRANSFER]:[0,100,'recogida, traslado y colocación'],[CUSTOM_SLUMP]:[0,100,'curvatura lumbar aproximada'],[CUSTOM_NONE]:[0,0,'postura neutra']};
+const customRanges={...ranges,[CUSTOM_REACH]:[0,100,'progreso del alcance frontal'],[CUSTOM_LEVEL]:[0,100,'progreso del toque con hombro mantenido'],[CUSTOM_LEVEL_RETURN]:[0,100,'progreso de elevación desde postura neutra'],[CUSTOM_TRANSFER]:[0,100,'recogida, traslado y colocación'],[CUSTOM_SLUMP]:[0,100,'curvatura lumbar aproximada'],[CUSTOM_NONE]:[0,0,'postura neutra']};
 let customPlan=null,customRows=0;
 function customGroup(n){
  if(n===CUSTOM_NONE)return 'none';
- if([CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_TRANSFER,CROSS].includes(n)||n.startsWith('Hombro:'))return 'shoulder';
+ if([CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN,CUSTOM_TRANSFER,CROSS].includes(n)||n.startsWith('Hombro:'))return 'shoulder';
  if(n.startsWith('Codo:'))return 'elbow';
  if(n.startsWith('Antebrazo:'))return 'forearm';
  if(n.startsWith('Muñeca:'))return 'wrist';
@@ -820,7 +820,7 @@ function customControls(row){
  const field=name=>row.querySelector('[data-f="'+name+'"]');
  const n=field('motion').value,g=customGroup(n),range=customRanges[n];if(n===CUSTOM_TRANSFER)field('mode').value='repeat';const mode=field('mode').value;
  const central=g==='trunk'||g==='neck'||g==='none';
- const fixed=[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_TRANSFER].includes(n),transfer=n===CUSTOM_TRANSFER;
+ const fixed=[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN,CUSTOM_TRANSFER].includes(n),transfer=n===CUSTOM_TRANSFER;
  const ankle=n.startsWith('Tobillo:');
  const plantar=ankle&&((mode!=='hold'&&Number(field('from').value)<0)||Number(field('to').value)<0);
  if(central||transfer)field('side').value='R';
@@ -837,7 +837,7 @@ function customControls(row){
  row.querySelector('[data-unit]').textContent=(n===CROSS||fixed||n===CUSTOM_SLUMP)?'Progreso (%)':'Ángulos de ensayo (°)';
  row.querySelector('[data-range]').textContent=range[0]+' a '+range[1]+' · '+range[2];
  for(const k of ['rate','rise','hold','fall','begin','end'])field(k).disabled=g==='none'||mode==='hold'||(k==='rate'&&mode!=='repeat')||(mode==='switch'&&['hold','fall','end'].includes(k));
- field('level').disabled=n!==CUSTOM_LEVEL;row.querySelector('[data-level]').hidden=n!==CUSTOM_LEVEL;
+ field('level').disabled=![CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(n);row.querySelector('[data-level]').hidden=field('level').disabled;row.querySelector('[data-level-title]').textContent=n===CUSTOM_LEVEL_RETURN?'Elevación máxima del hombro (°)':'Elevación mantenida del hombro (°)';
  field('alternate').disabled=mode!=='repeat'||!['trunk','neck'].includes(g)||range[0]>=0;
  if(field('alternate').disabled)field('alternate').checked=false;
  row.querySelector('[data-alt]').hidden=field('alternate').disabled;
@@ -854,21 +854,21 @@ function customAddRow(){
  '<label>Lado<select data-f="side"><option value="R">Derecho</option><option value="L">Izquierdo</option><option value="B">Ambos</option></select></label>'+
  '<label>Tipo<select data-f="mode"><option value="repeat">Repetir a una frecuencia</option><option value="once">Una secuencia y vuelta</option><option value="hold">Mantener postura durante todo el vídeo</option><option value="switch">Cambiar de postura y mantener</option></select></label>'+
  '<small data-unit></small><div class="fieldPair"><label>Inicial<input data-f="from" type="number" step="1" value="0"></label><label>Final<input data-f="to" type="number" step="1" value="30"></label></div><small data-range></small>'+
- '<label data-level hidden>Elevación mantenida del hombro (°)<input data-f="level" type="number" min="30" max="90" value="30"></label><label data-alt hidden><input data-f="alternate" type="checkbox"> Alternar sentido en cada ciclo</label><label data-var hidden><input data-f="variable" type="checkbox"> Ritmo variable de traslados</label>'+
+ '<label data-level hidden><span data-level-title>Elevación mantenida del hombro (°)</span><input data-f="level" type="number" min="30" max="90" value="30"></label><label data-alt hidden><input data-f="alternate" type="checkbox"> Alternar sentido en cada ciclo</label><label data-var hidden><input data-f="variable" type="checkbox"> Ritmo variable de traslados</label>'+
  '<label>Frecuencia (ciclos/min)<input data-f="rate" type="number" min="0.5" max="60" step="0.5" value="10"></label>'+
  '<div class="fieldPair"><label>Ida (s)<input data-f="rise" type="number" min="0.1" max="180" step="0.1" value="1"></label><label>Mantener (s)<input data-f="hold" type="number" min="0" max="180" step="0.1" value="0.2"></label></div>'+
  '<label>Vuelta (s)<input data-f="fall" type="number" min="0.1" max="180" step="0.1" value="1"></label>'+
  '<div class="fieldPair"><label>Inicio (s)<input data-f="begin" type="number" min="0" max="180" step="0.1" value="0"></label><label>Fin (s)<input data-f="end" type="number" min="0.1" max="180" step="0.1" placeholder="Fin del vídeo"></label></div>'+
  '<button type="button" data-remove>Quitar movimiento</button>';
  const select=row.querySelector('[data-f=motion]');
- for(const n of [CUSTOM_NONE,CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_TRANSFER,CUSTOM_SLUMP,...Object.keys(motions)])select.add(new Option(n,n));
+ for(const n of [CUSTOM_NONE,CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN,CUSTOM_TRANSFER,CUSTOM_SLUMP,...Object.keys(motions)])select.add(new Option(n,n));
  select.value='Hombro: flexión / extensión';
  row.querySelector('[data-remove]').onclick=()=>{row.remove();customInvalidate();};
  row.addEventListener('input',e=>{if(e.target.matches('input'))customInvalidate();});
  row.addEventListener('change',e=>{
   if(e.target.matches('[data-f=motion]')){
    const r=customRanges[select.value],from=row.querySelector('[data-f=from]'),to=row.querySelector('[data-f=to]');
-   from.value=$('customPosture').value==='seated'&&select.value.startsWith('Rodilla:')?90:0;to.value=Math.min(r[1],[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_TRANSFER,CUSTOM_SLUMP,CROSS].includes(select.value)?100:30);
+   from.value=$('customPosture').value==='seated'&&select.value.startsWith('Rodilla:')?90:0;to.value=Math.min(r[1],[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN,CUSTOM_TRANSFER,CUSTOM_SLUMP,CROSS].includes(select.value)?100:30);
   }
   customControls(row);customInvalidate();
  });
@@ -896,10 +896,10 @@ function customRead(){
   const range=customRanges[n],a=mode==='hold'?0:number(row,'from'),b=number(row,'to'),level=number(row,'level'),alternate=row.querySelector('[data-f=alternate]').checked,variable=row.querySelector('[data-f=variable]').checked;
   if(a<range[0]||a>range[1]||b<range[0]||b>range[1])throw new Error('Movimiento '+(index+1)+': valor fuera de '+range[0]+' a '+range[1]+'.');
   let sides=g==='trunk'||g==='neck'?['C']:side==='B'?['R','L']:[side];
-  if([CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_TRANSFER].includes(n)){
+  if([CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN,CUSTOM_TRANSFER].includes(n)){
    if(seated)throw new Error('Las tareas con objetos de referencia se configuran de pie.');
    if(a!==0||b!==100)throw new Error('El alcance al objeto se configura de 0 a 100 %.');
-   if(n===CUSTOM_LEVEL&&(level<30||level>90))throw new Error('Elevación del hombro: 30° a 90°.');
+   if([CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(n)&&(level<30||level>90))throw new Error('Elevación del hombro: 30° a 90°.');
    if(n===CUSTOM_TRANSFER&&(sides.join()!=='R'||mode!=='repeat'))throw new Error('Configura el traslado con el brazo derecho y modo repetido.');
   }
   if(n===CUSTOM_SLUMP&&!seated)throw new Error('La convexidad lumbar requiere postura sentada.');
@@ -942,14 +942,14 @@ function customRead(){
   // Las piernas se resuelven antes del tronco, y sus apoyos se conservan.
   if([a.n,b.n].includes(CROSS)&&[a.g,b.g].includes('trunk'))throw new Error('El alcance cruzado con tronco inclinado requiere una calibración conjunta todavía no validada.');
   if([a.n,b.n].includes(CROSS)&&sameSide&&[a.g,b.g].some(g=>['elbow','forearm','wrist'].includes(g)))throw new Error('El alcance cruzado ya coordina hombro y codo; no se puede superponer otra orden al mismo brazo.');
-  if(([a.n,b.n].includes(CUSTOM_REACH)||[a.n,b.n].includes(CUSTOM_LEVEL))&&sameSide&&[a.g,b.g].some(g=>['elbow','forearm','wrist'].includes(g)))throw new Error('El alcance al objeto ya coordina el brazo; no superpongas codo o muñeca del mismo lado.');
+  if(([a.n,b.n].includes(CUSTOM_REACH)||[a.n,b.n].includes(CUSTOM_LEVEL)||[a.n,b.n].includes(CUSTOM_LEVEL_RETURN))&&sameSide&&[a.g,b.g].some(g=>['elbow','forearm','wrist'].includes(g)))throw new Error('El alcance al objeto ya coordina el brazo; no superpongas codo o muñeca del mismo lado.');
  }
  if(tracks.some(t=>t.n===CUSTOM_TRANSFER)&&tracks.length!==1)throw new Error('El traslado completo se configura como una tarea única.');
  for(const side of ['R','L']){
-  const x=tracks.filter(t=>[CUSTOM_REACH,CUSTOM_LEVEL].includes(t.n)&&t.sides.includes(side));
-  if(x.some(t=>t.n!==x[0].n||(t.n===CUSTOM_LEVEL&&t.level!==x[0].level)))throw new Error('Para cada mano conserva la misma posición del objeto durante el vídeo.');
+  const x=tracks.filter(t=>[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(t.n)&&t.sides.includes(side));
+  if(x.some(t=>t.n!==x[0].n||([CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(t.n)&&t.level!==x[0].level)))throw new Error('Para cada mano conserva la misma posición del objeto durante el vídeo.');
  }
- if(tracks.some(t=>[CUSTOM_REACH,CUSTOM_LEVEL].includes(t.n))&&tracks.some(t=>t.g==='leg'||t.g==='trunk'))throw new Error('El objeto estático exige mantener el tronco y el apoyo de las piernas sin desplazamientos.');
+ if(tracks.some(t=>[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(t.n))&&tracks.some(t=>t.g==='leg'||t.g==='trunk'))throw new Error('El objeto estático exige mantener el tronco y el apoyo de las piernas sin desplazamientos.');
  const signal=$('customSignal').value,events=[];
  if(signal==='cycles'){
   for(const t of tracks)for(let k=0;k<t.cycles;k++)events.push(Math.round(t.starts?.length?t.starts[k]:t.begin+k*t.period));
@@ -967,7 +967,7 @@ function customRead(){
  if(signals.some((f,i)=>i>0&&f-signals[i-1]<24))throw new Error('Las señales verbales se solapan: separa los instantes al menos 0,8 s o elige Sin señal.');
  if(signals.some(f=>f>frames-24))throw new Error('Una señal verbal queda demasiado cerca del final del vídeo. Deja al menos 0,8 s.');
  const name=$('customName').value.trim().replace(/[^\p{L}\p{N} _.\-]/gu,'_').replace(/\.mp4$/i,'').slice(0,100)||'Ensayo_personalizado';
- return {secs,frames,tracks,signals,name,seated,object:tracks.some(t=>[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_TRANSFER].includes(t.n))};
+ return {secs,frames,tracks,signals,name,seated,object:tracks.some(t=>[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN,CUSTOM_TRANSFER].includes(t.n))};
 }
 function customValue(t,frame){
  if(frame<t.begin||frame>=t.end)return null;
@@ -991,7 +991,7 @@ function customPose(state){
  const hasElbow=s=>state.some(({t})=>t.g==='elbow'&&t.sides.includes(s));
  for(const {t,v,transfer} of state){
   const n=t.n,g=t.g;
-  if(n===CUSTOM_REACH||n===CUSTOM_LEVEL){for(const side of t.sides)customReachPose(side,v,n===CUSTOM_LEVEL?t.level:null);continue;}
+  if([CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(n)){for(const side of t.sides)customReachPose(side,v,n===CUSTOM_REACH?null:t.level,n===CUSTOM_LEVEL_RETURN);continue;}
   if(n===CUSTOM_TRANSFER){
    if(transfer){transferArm(transfer.reach,transfer.shift,transfer.grip,transfer.lift||0);if(transferModel)transferModel.ball.position.copy(transfer.carry?handPalmCenter('R').center:transferModel.points[transfer.object]);}
    continue;
@@ -1180,7 +1180,8 @@ function coordinatedTrunk(n,v){
  at(best);
  if(error>2.5)throw new Error('No se alcanza la inclinación solicitada conservando el apoyo de la pelvis/pies.');
 }
-function customReachPose(s,v,level=null){
+function customReachPose(s,v,level=null,returnNeutral=false){
+ if(returnNeutral){if(v){const p=v/100;shoulderFlex(s,level*p);elbow(s,(90-level)*p);}return;}
  if(level===null){if(v){worldTurn(byName('upperarm01.'+s),X,-12*v/100);elbow(s,55*v/100);}}
  else{shoulderFlex(s,level);const reach=90-level;elbow(s,reach+25*(1-v/100));}
 }
@@ -1242,7 +1243,7 @@ function transferPhase(t,frame){
 }
 function customBuildObjects(){
  disposeGroup(customTargetGroup);customTargetGroup=null;customTargetSpecs=[];transferModel=null;
- const reaches=customPlan.tracks.filter(t=>t.n===CUSTOM_REACH||t.n===CUSTOM_LEVEL);
+ const reaches=customPlan.tracks.filter(t=>[CUSTOM_REACH,CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(t.n));
  const transfer=customPlan.tracks.find(t=>t.n===CUSTOM_TRANSFER);
  if(!reaches.length&&!transfer)return;
  customTargetGroup=new T.Group();customTargetGroup.name='Objetos del ensayo';scene.add(customTargetGroup);
@@ -1253,7 +1254,7 @@ function customBuildObjects(){
    const made=new Set();
    for(const t of reaches)for(const side of t.sides){
     if(made.has(side))continue;made.add(side);restorePose();
-    customReachPose(side,100,t.n===CUSTOM_LEVEL?t.level:null);model.updateMatrixWorld(true);
+    customReachPose(side,100,t.n===CUSTOM_REACH?null:t.level,t.n===CUSTOM_LEVEL_RETURN);model.updateMatrixWorld(true);
     let p=null;
     for(const a of candidates[side]){
      const v=skinPoint(a.mesh,a.i);if(!p||v.z>p.z)p=v;
@@ -1302,7 +1303,7 @@ const templates={
  'OCRA-05':{title:'Diferencia D/I',tracks:[reach(30,{rise:.4,hold:.1,fall:.4}),reach(10,{side:'L',begin:1,rise:.4,hold:.1,fall:.4})]},
  'OCRA-06':{title:'Hombro bajo',tracks:[cfg(CUSTOM_LEVEL,100,{rate:20,level:30})]},
  'OCRA-07':{title:'Hombro medio',tracks:[cfg(CUSTOM_LEVEL,100,{rate:20,level:60})]},
- 'OCRA-08':{title:'Hombro alto',tracks:[cfg(CUSTOM_LEVEL,100,{rate:20,level:90})]},
+ 'OCRA-08':{title:'Hombro alto',tracks:[cfg(CUSTOM_LEVEL_RETURN,100,{rate:20,level:90})]},
  'OCRA-09':{title:'Hombro estático',signal:'startreturn',tracks:[cfg(SHOULDER,0,{from:90,mode:'switch',begin:30,rise:1})]},
  'OCRA-10':{title:'Codo',tracks:[cfg(ELBOW,110,{rate:20})]},
  'OCRA-11':{title:'Muñeca',tracks:[cfg('Muñeca: flexión / extensión',35,{from:-35,rate:20,rise:1,fall:1})]},
