@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Validación del maniquí</title><style>body{margin:0;font:16px system-ui;background:#eef3f6;color:#203344}header{background:#17384b;color:white;padding:20px}main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;padding:16px}section{min-width:0;background:white;padding:16px;border-radius:10px}label,select,input{display:block;margin:10px 0;max-width:100%}button,select{padding:8px}#viewer{height:75vh;min-height:400px}canvas{display:block}small{color:#536575}@media(max-width:700px){main{grid-template-columns:1fr}}</style><header><h1>Ergonomic Video Generator</h1>Validación del maniquí · Apoyo y colisiones 4</header><main><section><label>Archivo GLB original<input type="file" id="file" accept=".glb"></label><p id="status">Selecciona el archivo male-base-mesh-base_male.glb.</p><label>Perspectiva<select id="view"><option value="0">Frontal</option><option value="90">Lateral izquierda</option><option value="180">Posterior</option><option value="-90">Lateral derecha</option></select></label><label>Movimiento anatómico<select id="motion"></select></label><label>Lado<select id="side"><option value="R">Derecho</option><option value="L">Izquierdo</option></select></label><div hidden><select id="bone"></select><select id="axis"><option>x</option></select></div><label>Ángulo de ensayo: <output id="value">0°</output><input id="angle" type="range" min="-120" max="120" value="0" step="1"></label><small id="rangeInfo"></small><p id="poseFeedback" role="status" style="color:#805321"></p><small id="contactInfo"></small><p id="measurement" hidden></p><button id="reset">Restablecer postura inicial</button><p><small>Validación aislada: al cambiar de movimiento o lado se reinicia la postura (antebrazo y muñeca adoptan una posición preparatoria). Límites operativos de ensayo, no rangos clínicos. La inclinación calculada se contrasta después con Kinovea. Protección geométrica de contacto y suelo; no equivale a una simulación biomecánica completa. Los movimientos combinados se incorporarán como secuencias coordinadas.</small></p></section><section><div id="viewer"></div><small>Arrastra para girar. Rueda del ratón para acercar o alejar.</small></section></main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Validación del maniquí</title><style>body{margin:0;font:16px system-ui;background:#eef3f6;color:#203344}header{background:#17384b;color:white;padding:20px}main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;padding:16px}section{min-width:0;background:white;padding:16px;border-radius:10px}label,select,input{display:block;margin:10px 0;max-width:100%}button,select{padding:8px}#viewer{height:75vh;min-height:400px}canvas{display:block}small{color:#536575}@media(max-width:700px){main{grid-template-columns:1fr}}</style><header><h1>Ergonomic Video Generator</h1>Validación del maniquí · Movilidad · alcance cruzado 5</header><main><section><label>Archivo GLB original<input type="file" id="file" accept=".glb"></label><p id="status">Selecciona el archivo male-base-mesh-base_male.glb.</p><label>Perspectiva<select id="view"><option value="0">Frontal</option><option value="90">Lateral izquierda</option><option value="180">Posterior</option><option value="-90">Lateral derecha</option></select></label><label>Movimiento anatómico<select id="motion"></select></label><label>Lado<select id="side"><option value="R">Derecho</option><option value="L">Izquierdo</option></select></label><div hidden><select id="bone"></select><select id="axis"><option>x</option></select></div><label><span id="controlLabel">Ángulo de ensayo:</span> <output id="value">0°</output><input id="angle" type="range" min="-120" max="120" value="0" step="1"></label><small id="rangeInfo"></small><p id="poseFeedback" role="status" style="color:#805321"></p><small id="contactInfo"></small><p id="measurement" hidden></p><button id="reset">Restablecer postura inicial</button><p><small>Validación aislada: al cambiar de movimiento o lado se reinicia la postura (antebrazo y muñeca adoptan una posición preparatoria). Límites operativos de ensayo, no rangos clínicos. La inclinación calculada se contrasta después con Kinovea. Protección geométrica de contacto y suelo; no equivale a una simulación biomecánica completa. Los movimientos combinados se incorporarán como secuencias coordinadas.</small></p></section><section><div id="viewer"></div><small>Arrastra para girar. Rueda del ratón para acercar o alejar.</small></section></main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
 import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=id=>document.getElementById(id),host=$('viewer'),scene=new T.Scene();scene.background=new T.Color(0xf7f7f7);const camera=new T.PerspectiveCamera(35,1,.01,100),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));host.appendChild(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);camera.position.set(0,1,4);controls.target.set(0,1,0);controls.update();scene.add(new T.HemisphereLight(0xffffff,0x777777,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,5,4);scene.add(light);let model,bones=[],original=new Map(),originalPosition=new Map(),center=new T.Vector3(),distance=4;const rotations=new Map();
 function resize(){renderer.setSize(host.clientWidth,host.clientHeight);camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
@@ -7,6 +7,7 @@ $('file').onchange=async()=>{const file=$('file').files[0];if(!file)return;floor
 const motions={
 'Hombro: flexión / extensión':['upperarm01','x',-1],
 'Hombro: abducción / aducción':['upperarm01','z',1],
+'Brazo: alcance cruzado en diagonal':['upperarm01','x',-1],
 'Codo: flexión / extensión':['lowerarm01','x',-1],
 'Antebrazo: pronación / supinación':['lowerarm02','long',1],
 'Muñeca: flexión / extensión':['wrist','x',-1],
@@ -82,7 +83,9 @@ function shoulderAbduction(side,requested){
  // No se impone torsión extra: en este GLB aumentaba la deformación local.
 }
 // Los rangos son operativos para las pruebas ergonómicas, no límites clínicos universales.
+const CROSS='Brazo: alcance cruzado en diagonal';
 const ranges={
+[CROSS]:[0,100,'progreso del alcance hacia el lado contrario'],
 'Hombro: flexión / extensión':[-30,120,'+ flexión / − extensión'],
 [ABD]:[0,120,'abducción / retorno a neutro'],
 'Codo: flexión / extensión':[0,135,'flexión; 0 = extensión'],
@@ -394,6 +397,39 @@ function checkPose(){
  if(Math.min(low.L,low.R)>floorY+CONTACT_TOL)return 'pérdida de apoyo en ambos pies';
  return '';
 }
+// Alcance funcional en diagonal, con trayectoria cúbica de muñeca y brazo de longitud fija.
+function smooth(t){t=T.MathUtils.clamp(t,0,1);return t*t*(3-2*t)}
+function crossReach(s,pct){
+ if(!pct)return;
+ const sign=s==='L'?1:-1,t=pct/100,u=smooth(t);
+ const a='upperarm01.'+s,b='lowerarm01.'+s,w='wrist.'+s;
+ const p0=neutralWorld.get(byName(w)).p.clone(),p1=new T.Vector3(sign*.27,.96,.40),
+       p2=new T.Vector3(sign*.25,1.15,.43),p3=new T.Vector3(-sign*.115,1.20,.36);
+ const target=p0.multiplyScalar((1-u)**3).addScaledVector(p1,3*(1-u)**2*u).addScaledVector(p2,3*(1-u)*u*u).addScaledVector(p3,u**3);
+ // Protracción y elevación gradual del complejo del hombro.
+ const cross=smooth((t-.40)/.60),lift=smooth(t/.5);
+ worldTurn(byName('clavicle.'+s),Y,-sign*10*cross);worldTurn(byName('clavicle.'+s),X,-4*lift);
+ worldTurn(byName('shoulder01.'+s),Y,-sign*6*cross);worldTurn(byName('shoulder01.'+s),X,-5*lift);
+ // Cinemática inversa de dos segmentos; plano del codo progresivo, sin estirar huesos.
+ const shoulder=pos(a),l1=neutralWorld.get(byName(a)).p.distanceTo(neutralWorld.get(byName(b)).p),
+       l2=neutralWorld.get(byName(b)).p.distanceTo(neutralWorld.get(byName(w)).p);
+ const delta=target.clone().sub(shoulder);let d=delta.length();const dir=delta.normalize();
+ if(d>l1+l2-.001){d=l1+l2-.001;target.copy(shoulder).addScaledVector(dir,d)}
+ if(d<Math.abs(l1-l2)+.001)throw new Error('Objetivo fuera del alcance del brazo');
+ const pole=new T.Vector3(sign*(.05+.75*cross),-.25,-1+.65*cross);
+ pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+ const along=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-along*along));
+ const elbowPoint=shoulder.clone().addScaledVector(dir,along).addScaledVector(pole,height);
+ pointAt(a,b,elbowPoint.sub(shoulder));
+ // Orientar axialmente el húmero para que la flexión del codo siga su plano fisiológico.
+ const humerus=byName(a),arm=direction(a,b);
+ const fore=target.clone().sub(pos(b)).normalize(),bend=fore.clone().addScaledVector(arm,-fore.dot(arm)).normalize();
+ const transport=humerus.getWorldQuaternion(new T.Quaternion()).multiply(neutralWorld.get(humerus).q.clone().invert());
+ const anterior=Z.clone().applyQuaternion(transport);anterior.addScaledVector(arm,-anterior.dot(arm)).normalize();
+ const twist=T.MathUtils.radToDeg(Math.atan2(arm.dot(anterior.clone().cross(bend)),anterior.dot(bend)));
+ worldTurn(humerus,arm,T.MathUtils.clamp(twist,-60,60));
+ pointAt(b,w,target.sub(pos(b)));
+}
 function applyMotion(){
  if(!model||!neutralPose.size)return;
  restorePose();
@@ -401,6 +437,7 @@ function applyMotion(){
  if((n.startsWith('Antebrazo:')||n.startsWith('Muñeca:'))&&v===0){elbow(s,90);return}
  
  if(v===0)return;
+ if(n===CROSS)return crossReach(s,v);
  if(n===ABD)return shoulderAbduction(s,v);
  if(n.startsWith('Hombro:'))return shoulderFlex(s,v);
  if(n.startsWith('Codo:'))return elbow(s,v);
@@ -431,12 +468,13 @@ function measuredAbduction(){
 function syncMotion(){
  const n=$('motion').value,range=ranges[n],v=values.get(motionKey())||0;
  $('side').disabled=n.startsWith('Tronco:')||n.startsWith('Cuello:')||(n.startsWith('Tobillo:')&&v<0);
- $('angle').min=range[0];$('angle').max=range[1];$('angle').value=v;$('value').textContent=v+'°';
- $('rangeInfo').textContent=range[0]+'° a '+range[1]+'° · '+range[2];
+ $('angle').min=range[0];$('angle').max=range[1];$('angle').value=v;const unit=n===CROSS?'%':'°';$('controlLabel').textContent=n===CROSS?'Progreso del alcance:':'Ángulo de ensayo:';$('value').textContent=v+unit;
+ $('rangeInfo').textContent=range[0]+unit+' a '+range[1]+unit+' · '+range[2];
  const m=$('measurement');m.hidden=!model||!neutralPose.size;
  if(!m.hidden){
   let angle=null,label='';
-  if(n===ABD){angle=measuredAbduction();label='Hombro (plano frontal)'}
+  if(n===CROSS){const s=$('side').value;angle=T.MathUtils.radToDeg(direction('upperarm01.'+s,'lowerarm01.'+s).angleTo(direction('lowerarm01.'+s,'wrist.'+s)));label='Flexión del codo durante el alcance'}
+  else if(n===ABD){angle=measuredAbduction();label='Hombro (plano frontal)'}
   else if(n.startsWith('Hombro:')){const dir=armDirection($('side').value);angle=T.MathUtils.radToDeg(Math.atan2(dir.z,-dir.y));label='Hombro (plano sagital)'}
   else if(n.startsWith('Codo:')||n.startsWith('Rodilla:')){
    const s=$('side').value,parts=n.startsWith('Codo:')?['upperarm01','lowerarm01','wrist']:['upperleg01','lowerleg01','foot'];
@@ -480,7 +518,7 @@ $('angle').oninput=()=>{
   accepted=trial;
  }
  values.set(key,accepted);try{applyMotion();if(checkPose())throw new Error('postura no segura')}catch(e){accepted=previous;values.set(key,previous);try{applyMotion()}catch{restorePose();values.clear()}}
- $('poseFeedback').textContent=issue?'Ángulo limitado a '+accepted+'°: '+issue+'.':'';
+ $('poseFeedback').textContent=issue?($('motion').value===CROSS?'Alcance limitado a '+accepted+'%: ':'Ángulo limitado a '+accepted+'°: ')+issue+'.':'';
  syncMotion();contactStatus();
 };
 $('reset').onclick=()=>{if(model&&neutralPose.size){restorePose();values.clear();$('poseFeedback').textContent='';syncMotion();contactStatus()}};resize();syncMotion();
