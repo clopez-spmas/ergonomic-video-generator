@@ -837,7 +837,7 @@ function customControls(row){
  row.querySelector('[data-unit]').textContent=(n===CROSS||fixed||n===CUSTOM_SLUMP)?'Progreso (%)':'Ángulos de ensayo (°)';
  row.querySelector('[data-range]').textContent=range[0]+' a '+range[1]+' · '+range[2];
  for(const k of ['rate','rise','hold','fall','begin','end'])field(k).disabled=g==='none'||mode==='hold'||(k==='rate'&&mode!=='repeat')||(mode==='switch'&&['hold','fall','end'].includes(k));
- field('rise').min=mode==='switch'?0:0.1;row.querySelector('[data-rise-title]').textContent=mode==='switch'?'Transición (s; 0 = cambio directo)':'Ida (s)';
+ field('rise').min=0.1;row.querySelector('[data-rise-title]').textContent=mode==='switch'?'Duración de la transición (s)':'Ida (s)';
  field('level').disabled=![CUSTOM_LEVEL,CUSTOM_LEVEL_RETURN].includes(n);row.querySelector('[data-level]').hidden=field('level').disabled;row.querySelector('[data-level-title]').textContent=n===CUSTOM_LEVEL_RETURN?'Elevación máxima del hombro (°)':'Elevación mantenida del hombro (°)';
  field('alternate').disabled=mode!=='repeat'||!['trunk','neck'].includes(g)||range[0]>=0;
  if(field('alternate').disabled)field('alternate').checked=false;
@@ -914,8 +914,24 @@ function customRead(){
   const hold=mode==='hold'?frames:mode==='switch'?0:Math.round(number(row,'hold')*OCRA_FPS);
   const fall=mode==='hold'||mode==='switch'?0:Math.round(number(row,'fall')*OCRA_FPS);
   if(mode!=='hold'&&mode!=='switch'&&(rise<3||fall<3||hold<0||a===b))throw new Error('Movimiento '+(index+1)+': valores inicial/final distintos; ida y vuelta ≥ 0,1 s.');
-  if(mode==='switch'&&(rise<0||(rise>0&&rise<3)||change<0||change>=end||change+rise>end||a===b))throw new Error('La transición debe caber en el vídeo y durar 0 s (cambio directo) o al menos 0,1 s.');
+  if(mode==='switch'&&(rise<3||change<0||change>=end||change+rise>end||a===b))throw new Error('La transición debe caber en el vídeo y durar al menos 0,1 s. No se permiten cambios instantáneos.');
   if(n===CUSTOM_TRANSFER&&(hold<23||begin!==0||end!==frames))throw new Error('Traslado: exige al menos 0,8 s para coger/transportar/colocar y ocupar todo el vídeo.');
+  // Impedir órdenes de cambio brusco en el editor. Umbrales de animación,
+  // no límites clínicos, y recorrido nominal para movimientos en porcentaje.
+  if(mode!=='hold'){
+   let span=Math.abs(b-a);
+   if(n===CUSTOM_REACH||n===CUSTOM_TRANSFER)span*=.55;
+   if(n===CUSTOM_LEVEL)span*=.25;
+   if(n===CUSTOM_LEVEL_RETURN)span*=Math.max(level,90-level)/100;
+   if(n===CROSS)span*=.9;
+   if(n===CUSTOM_SLUMP)span*=.35;
+   const speed=['trunk','neck','leg'].includes(g)?150:240;
+   // smooth(t) alcanza 1,5 veces la velocidad media en el centro.
+   const minimum=Math.max(3,Math.ceil(1.5*span/speed*OCRA_FPS-1e-8));
+   if(rise<minimum||(mode!=='switch'&&fall<minimum))
+    throw new Error('Movimiento '+(index+1)+': aumenta la duración de '+(mode==='switch'?'la transición':'ida y vuelta')+' a '+(Math.ceil(minimum/OCRA_FPS*10)/10).toFixed(1)+' s como mínimo para evitar un movimiento brusco.');
+  }
+  if(n===CUSTOM_LEVEL&&(begin!==0||end!==frames))throw new Error('El toque con hombro mantenido debe abarcar todo el vídeo para evitar saltos. Para intervalos usa el toque elevado y retorno a neutra.');
   const rate=mode==='repeat'?number(row,'rate'):0;
   if(mode==='repeat'&&(rate<.5||rate>60))throw new Error('Frecuencia fuera de 0,5 a 60 ciclos/min.');
   const period=mode==='repeat'?60*OCRA_FPS/rate:end-begin;
@@ -973,7 +989,7 @@ function customRead(){
 function customValue(t,frame){
  if(frame<t.begin||frame>=t.end)return null;
  if(t.mode==='hold')return t.b;
- if(t.mode==='switch'){if(t.rise===0)return frame<t.change?t.a:t.b;return t.a+(t.b-t.a)*smooth(Math.max(0,Math.min(1,(frame-t.change)/t.rise)));}
+ if(t.mode==='switch')return t.a+(t.b-t.a)*smooth(Math.max(0,Math.min(1,(frame-t.change)/t.rise)));
  const elapsed=frame-t.begin,k=Math.floor(elapsed/t.period+1e-9);
  if(k>=t.cycles)return t.a;
  const f=elapsed-k*t.period;
@@ -1052,7 +1068,7 @@ function customPose(state){
 function customPreflight(){
  const inspect=new Set([0,customPlan.frames-1]);
  for(const t of customPlan.tracks){
-  if(t.mode==='switch'){inspect.add(Math.max(0,t.change-1));inspect.add(t.change);inspect.add(t.change+Math.floor(t.rise/2));inspect.add(Math.min(customPlan.frames-1,t.change+t.rise));continue;}
+  if(t.mode==='switch'){inspect.add(Math.max(0,t.change-1));for(const p of [0,.25,.5,.75,1])inspect.add(Math.min(customPlan.frames-1,t.change+Math.round(t.rise*p)));continue;}
   // Primer y último ciclo: extremos y puntos intermedios. El resto de
   // posiciones se comprueba durante el renderizado de cada fotograma.
   for(const k of new Set([0,t.cycles-1])){
@@ -1305,7 +1321,7 @@ const templates={
  'OCRA-06':{title:'Hombro bajo',tracks:[cfg(CUSTOM_LEVEL_RETURN,100,{rate:20,level:30})]},
  'OCRA-07':{title:'Hombro medio',tracks:[cfg(CUSTOM_LEVEL_RETURN,100,{rate:20,level:60})]},
  'OCRA-08':{title:'Hombro alto',tracks:[cfg(CUSTOM_LEVEL_RETURN,100,{rate:20,level:90})]},
- 'OCRA-09':{title:'Hombro estático',signal:'startreturn',tracks:[cfg(SHOULDER,0,{from:90,mode:'switch',begin:30,rise:0})]},
+ 'OCRA-09':{title:'Hombro estático',signal:'startreturn',tracks:[cfg(SHOULDER,0,{from:90,mode:'switch',begin:30,rise:1})]},
  'OCRA-10':{title:'Codo',tracks:[cfg(ELBOW,110,{rate:20})]},
  'OCRA-11':{title:'Muñeca',tracks:[cfg('Muñeca: flexión / extensión',35,{from:-35,rate:20,rise:1,fall:1})]},
  'OCRA-12':{title:'Pronación/supinación',tracks:[cfg('Antebrazo: pronación / supinación',65,{from:-65,rate:20})]},
@@ -1370,7 +1386,7 @@ function ocraPrepare(){
   if(customTargetGroup)customTargetGroup.visible=false;
   if(ocraCase()==='custom'){
    customBuildObjects();customPreflight();
-   $('customSummary').textContent=customPlan.tracks.length?customPlan.tracks.map(t=>t.mode==='hold'?t.n+': postura mantenida':t.mode==='switch'?t.n+': cambio a los '+(t.change/OCRA_FPS).toFixed(1)+' s':t.starts?.length?t.n+': '+t.cycles+' traslados con ritmo variable':t.n+': '+t.cycles+' ciclo(s), pausa '+((t.period-t.rise-t.hold-t.fall)/OCRA_FPS).toFixed(2)+' s').join(' · '):'Postura neutra durante todo el vídeo.';
+   $('customSummary').textContent=customPlan.tracks.length?customPlan.tracks.map(t=>t.mode==='hold'?t.n+': postura mantenida':t.mode==='switch'?t.n+': transición de '+(t.rise/OCRA_FPS).toFixed(1)+' s desde '+(t.change/OCRA_FPS).toFixed(1)+' s; postura final desde '+((t.change+t.rise)/OCRA_FPS).toFixed(1)+' s':t.starts?.length?t.n+': '+t.cycles+' traslados con ritmo variable':t.n+': '+t.cycles+' ciclo(s), pausa '+((t.period-t.rise-t.hold-t.fall)/OCRA_FPS).toFixed(2)+' s').join(' · '):'Postura neutra durante todo el vídeo.';
   }
   if(ocraCase()==='02')ocraInitTarget();
   if(ocraTarget)ocraTarget.visible=ocraCase()==='02';
