@@ -1,9 +1,9 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Validación del maniquí</title><style>body{margin:0;font:16px system-ui;background:#eef3f6;color:#203344}header{background:#17384b;color:white;padding:20px}main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;padding:16px}section{min-width:0;background:white;padding:16px;border-radius:10px}label,select,input{display:block;margin:10px 0;max-width:100%}button,select{padding:8px}#viewer{height:75vh;min-height:400px}canvas{display:block}small{color:#536575}@media(max-width:700px){main{grid-template-columns:1fr}}</style><header><h1>Ergonomic Video Generator</h1>Validación del maniquí · Ajuste de hombro 2</header><main><section><label>Archivo GLB original<input type="file" id="file" accept=".glb"></label><p id="status">Selecciona el archivo male-base-mesh-base_male.glb.</p><label>Perspectiva<select id="view"><option value="0">Frontal</option><option value="90">Lateral</option><option value="180">Posterior</option><option value="-90">Lateral opuesta</option></select></label><label>Movimiento anatómico<select id="motion"></select></label><label>Lado<select id="side"><option value="R">Derecho</option><option value="L">Izquierdo</option></select></label><div hidden><select id="bone"></select><select id="axis"><option>x</option></select></div><label>Ángulo de ensayo: <output id="value">0°</output><input id="angle" type="range" min="-120" max="120" value="0" step="1"></label><p id="measurement" hidden></p><button id="reset">Restablecer postura inicial</button><p><small>Abducción: objetivo geométrico absoluto desde la separación neutra hasta 120°. El valor 0° conserva la separación neutra aprobada (~4°). El ángulo mostrado es una medida del esqueleto 3D, pendiente de contraste con Kinovea. Los demás movimientos siguen siendo preliminares.</small></p></section><section><div id="viewer"></div><small>Arrastra para girar. Rueda del ratón para acercar o alejar.</small></section></main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Validación del maniquí</title><style>body{margin:0;font:16px system-ui;background:#eef3f6;color:#203344}header{background:#17384b;color:white;padding:20px}main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;padding:16px}section{min-width:0;background:white;padding:16px;border-radius:10px}label,select,input{display:block;margin:10px 0;max-width:100%}button,select{padding:8px}#viewer{height:75vh;min-height:400px}canvas{display:block}small{color:#536575}@media(max-width:700px){main{grid-template-columns:1fr}}</style><header><h1>Ergonomic Video Generator</h1>Validación del maniquí · Movilidad anatómica 3</header><main><section><label>Archivo GLB original<input type="file" id="file" accept=".glb"></label><p id="status">Selecciona el archivo male-base-mesh-base_male.glb.</p><label>Perspectiva<select id="view"><option value="0">Frontal</option><option value="90">Lateral izquierda</option><option value="180">Posterior</option><option value="-90">Lateral derecha</option></select></label><label>Movimiento anatómico<select id="motion"></select></label><label>Lado<select id="side"><option value="R">Derecho</option><option value="L">Izquierdo</option></select></label><div hidden><select id="bone"></select><select id="axis"><option>x</option></select></div><label>Ángulo de ensayo: <output id="value">0°</output><input id="angle" type="range" min="-120" max="120" value="0" step="1"></label><small id="rangeInfo"></small><p id="measurement" hidden></p><button id="reset">Restablecer postura inicial</button><p><small>Validación aislada: al cambiar de movimiento o lado se reinicia la postura (antebrazo y tobillo adoptan una posición preparatoria). Límites operativos de ensayo, no rangos clínicos. La inclinación calculada se contrasta después con Kinovea. Los movimientos combinados se incorporarán como secuencias coordinadas.</small></p></section><section><div id="viewer"></div><small>Arrastra para girar. Rueda del ratón para acercar o alejar.</small></section></main><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
 import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-const $=id=>document.getElementById(id),host=$('viewer'),scene=new T.Scene();scene.background=new T.Color(0xf7f7f7);const camera=new T.PerspectiveCamera(35,1,.01,100),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));host.appendChild(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);camera.position.set(0,1,4);controls.target.set(0,1,0);controls.update();scene.add(new T.HemisphereLight(0xffffff,0x777777,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,5,4);scene.add(light);let model,bones=[],original=new Map(),center=new T.Vector3(),distance=4;const rotations=new Map();
+const $=id=>document.getElementById(id),host=$('viewer'),scene=new T.Scene();scene.background=new T.Color(0xf7f7f7);const camera=new T.PerspectiveCamera(35,1,.01,100),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));host.appendChild(renderer.domElement);const controls=new OrbitControls(camera,renderer.domElement);camera.position.set(0,1,4);controls.target.set(0,1,0);controls.update();scene.add(new T.HemisphereLight(0xffffff,0x777777,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(3,5,4);scene.add(light);let model,bones=[],original=new Map(),originalPosition=new Map(),center=new T.Vector3(),distance=4;const rotations=new Map();
 function resize(){renderer.setSize(host.clientWidth,host.clientHeight);camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(host);renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
 function view(){const a=Number($('view').value)*Math.PI/180;camera.position.copy(center).add(new T.Vector3(Math.sin(a)*distance,0,Math.cos(a)*distance));controls.target.copy(center);controls.update()}$('view').onchange=view;
-$('file').onchange=async()=>{const file=$('file').files[0];if(!file)return;$('status').textContent='Cargando...';try{const gltf=await new GLTFLoader().parseAsync(await file.arrayBuffer(),'');if(model)scene.remove(model);model=gltf.scene;scene.add(model);bones=[];original.clear();rotations.clear();model.traverse(o=>{if(o.isMesh){o.material=new T.MeshStandardMaterial({color:0x999999,roughness:.85,metalness:0});o.frustumCulled=false}if(o.isBone){bones.push(o);original.set(o,o.quaternion.clone())}});const box=new T.Box3().setFromObject(model);box.getCenter(center);const size=box.getSize(new T.Vector3());distance=Math.max(size.y,size.x)*2.1;camera.near=distance/1000;camera.far=distance*100;camera.updateProjectionMatrix();$('bone').replaceChildren();for(const b of bones){const opt=document.createElement('option');opt.value=b.uuid;opt.textContent=b.name;$('bone').append(opt)}neutral();view();syncMotion();$('status').textContent='Modelo cargado: '+bones.length+' huesos. Comprueba el aspecto antes de validar.'}catch(e){$('status').textContent='Error: '+e.message}};
+$('file').onchange=async()=>{const file=$('file').files[0];if(!file)return;$('status').textContent='Cargando...';try{const gltf=await new GLTFLoader().parseAsync(await file.arrayBuffer(),'');if(model)scene.remove(model);model=gltf.scene;scene.add(model);bones=[];original.clear();originalPosition.clear();rotations.clear();neutralPose.clear();neutralPosition.clear();model.traverse(o=>{if(o.isMesh){o.material=new T.MeshStandardMaterial({color:0x999999,roughness:.85,metalness:0});o.frustumCulled=false}if(o.isBone){bones.push(o);original.set(o,o.quaternion.clone());originalPosition.set(o,o.position.clone())}});const box=new T.Box3().setFromObject(model);box.getCenter(center);const size=box.getSize(new T.Vector3());distance=Math.max(size.y,size.x)*2.1;camera.near=distance/1000;camera.far=distance*100;camera.updateProjectionMatrix();$('bone').replaceChildren();for(const b of bones){const opt=document.createElement('option');opt.value=b.uuid;opt.textContent=b.name;$('bone').append(opt)}neutral();view();selectTest();$('status').textContent='Modelo cargado: '+bones.length+' huesos. Comprueba el aspecto antes de validar.'}catch(e){$('status').textContent='Error: '+e.message}};
 const motions={
 'Hombro: flexión / extensión':['upperarm01','x',-1],
 'Hombro: abducción / aducción':['upperarm01','z',1],
@@ -21,11 +21,11 @@ const motions={
 'Rodilla: flexión / extensión':['lowerleg01','x',1],
 'Tobillo: dorsiflexión / plantar':['foot','x',-1]};
 for(const k of Object.keys(motions))$('motion').add(new Option(k==='Hombro: abducción / aducción'?'Hombro: abducción / retorno a neutro':k,k));
-let neutralPose=new Map(),values=new Map();
+let neutralPose=new Map(),neutralPosition=new Map(),neutralWorld=new Map(),values=new Map();
 function byName(n){const norm=x=>String(x||'').replace(/[^a-zA-Z0-9]/g,'').toLowerCase();return bones.find(b=>norm(b.name)===norm(n)||norm(b.userData?.name)===norm(n))}
 function worldTurn(b,axis,deg){if(!b)return;model.updateMatrixWorld(true);const p=b.parent.getWorldQuaternion(new T.Quaternion());const a=axis.clone().applyQuaternion(p.invert());b.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(a,T.MathUtils.degToRad(deg)));model.updateMatrixWorld(true)}
 function neutral(){
-for(const b of bones)b.quaternion.copy(original.get(b));model.updateMatrixWorld(true);
+for(const b of bones){b.quaternion.copy(original.get(b));b.position.copy(originalPosition.get(b))}model.updateMatrixWorld(true);
 const missing=[];
 function aim(a,z,target){const b=byName(a),e=byName(z);if(!b||!e){missing.push(!b?a:z);return}const dir=e.getWorldPosition(new T.Vector3()).sub(b.getWorldPosition(new T.Vector3())).normalize();const q=new T.Quaternion().setFromUnitVectors(dir,target.normalize());const p=b.parent.getWorldQuaternion(new T.Quaternion());b.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p));model.updateMatrixWorld(true)}
 for(const s of ['L','R']){
@@ -38,7 +38,7 @@ aim('upperarm01.'+s,'lowerarm01.'+s,new T.Vector3(sign*.07,-1,0));
 aim('lowerarm01.'+s,'wrist.'+s,new T.Vector3(sign*.07,-1,0));
 aim('wrist.'+s,'finger3-1.'+s,new T.Vector3(sign*.07,-1,0));
 }
-neutralPose=new Map(bones.map(b=>[b,b.quaternion.clone()]));neutralChest.copy(byName('spine01').getWorldQuaternion(new T.Quaternion()));values.clear();if(missing.length)throw new Error('Huesos no encontrados: '+missing.join(', '));
+neutralPose=new Map(bones.map(b=>[b,b.quaternion.clone()]));neutralPosition=new Map(bones.map(b=>[b,b.position.clone()]));neutralWorld=new Map(bones.map(b=>[b,{p:b.getWorldPosition(new T.Vector3()),q:b.getWorldQuaternion(new T.Quaternion())}]));neutralChest.copy(byName('spine01').getWorldQuaternion(new T.Quaternion()));values.clear();if(missing.length)throw new Error('Huesos no encontrados: '+missing.join(', '));
 }
 function motionKey(){return $('motion').value+'|'+$('side').value}
 // Abducción calibrada en el marco del tronco. La postura neutra conserva
@@ -81,28 +81,169 @@ function shoulderAbduction(side,requested){
  // La corrección por arco mínimo conserva la orientación axial transportada.
  // No se impone torsión extra: en este GLB aumentaba la deformación local.
 }
-function applyOther(key,v){
- const [name,s]=key.split('|'),[base,axis,sign]=motions[name];
- const b=byName(base+'.'+s)||byName(base);if(!b)return;
- const a=axis==='long'?new T.Vector3(0,1,0).applyQuaternion(b.getWorldQuaternion(new T.Quaternion())):new T.Vector3(axis==='x'?1:0,axis==='y'?1:0,axis==='z'?1:0);
- worldTurn(b,a,v*sign);
+// Los rangos son operativos para las pruebas ergonómicas, no límites clínicos universales.
+const ranges={
+'Hombro: flexión / extensión':[-30,120,'+ flexión / − extensión'],
+[ABD]:[0,120,'abducción / retorno a neutro'],
+'Codo: flexión / extensión':[0,135,'flexión; 0 = extensión'],
+'Antebrazo: pronación / supinación':[-70,70,'+ pronación / − supinación; codo flexionado'],
+'Muñeca: flexión / extensión':[-45,60,'+ flexión / − extensión'],
+'Muñeca: desviación lateral':[-25,15,'+ radial / − cubital'],
+'Tronco: flexión / extensión':[-15,75,'+ flexión / − extensión'],
+'Tronco: inclinación lateral':[-25,25,'+ izquierda / − derecha'],
+'Tronco: rotación':[-45,45,'+ izquierda / − derecha'],
+'Cuello: flexión / extensión':[-35,60,'+ flexión / − extensión'],
+'Cuello: inclinación lateral':[-30,30,'+ izquierda / − derecha'],
+'Cuello: rotación':[-65,65,'+ izquierda / − derecha'],
+'Cadera: flexión / extensión':[-20,95,'+ flexión / − extensión'],
+'Rodilla: flexión / extensión':[0,105,'flexión; 0 = extensión'],
+'Tobillo: dorsiflexión / plantar':[-35,25,'+ dorsiflexión / − plantar; pie libre']
+};
+const X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0),Z=new T.Vector3(0,0,1);
+function pos(n){return byName(n).getWorldPosition(new T.Vector3())}
+function direction(a,b){return pos(b).sub(pos(a)).normalize()}
+function restorePose(){for(const b of bones){b.quaternion.copy(neutralPose.get(b));b.position.copy(neutralPosition.get(b))}model.updateMatrixWorld(true)}
+function placeWorld(b,p){b.position.copy(b.parent.worldToLocal(p.clone()));model.updateMatrixWorld(true)}
+function orientWorld(b,q){b.quaternion.copy(b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));model.updateMatrixWorld(true)}
+function pointAt(a,z,target){
+ const b=byName(a),q=new T.Quaternion().setFromUnitVectors(direction(a,z),target.clone().normalize());
+ orientWorld(b,q.multiply(b.getWorldQuaternion(new T.Quaternion())));
+}
+function mid(a,b){return pos(a).add(pos(b)).multiplyScalar(.5)}
+function hipMid(){return mid('upperleg01.L','upperleg01.R')}
+function shoulderMid(){return mid('upperarm01.L','upperarm01.R')}
+function trunkAngle(axis){
+ const v=shoulderMid().sub(hipMid());
+ return T.MathUtils.radToDeg(Math.atan2(axis==='x'?v.z:v.x,v.y));
+}
+function spineTurn(axis,deg,weights){
+ ['spine05','spine04','spine03','spine02','spine01'].forEach((n,i)=>worldTurn(byName(n),axis,deg*weights[i]));
+}
+function keepFeet(s){
+ // IK plana de dos segmentos: mantiene el centro del tobillo y la orientación del pie.
+ const h='upperleg01.'+s,k='lowerleg01.'+s,f='foot.'+s;
+ const p=pos(h),target=neutralWorld.get(byName(f)).p;
+ const l1=neutralWorld.get(byName(k)).p.distanceTo(neutralWorld.get(byName(h)).p);
+ const l2=target.distanceTo(neutralWorld.get(byName(k)).p);
+ const delta=target.clone().sub(p),d=delta.length();
+ if(d>l1+l2+1e-5||d<Math.abs(l1-l2)+1e-5)return false;
+ const u=delta.normalize(),forward=Z.clone().addScaledVector(u,-Z.dot(u)).normalize();
+ const a=(l1*l1-l2*l2+d*d)/(2*d),height=Math.sqrt(Math.max(0,l1*l1-a*a));
+ const knee=p.clone().addScaledVector(u,a).addScaledVector(forward,height);
+ pointAt(h,k,knee.sub(p));pointAt(k,f,target.clone().sub(pos(k)));
+ orientWorld(byName(f),neutralWorld.get(byName(f)).q.clone());return true;
+}
+function trunkFlexPose(amount){
+ restorePose();
+ if(Math.abs(amount)<1e-8)return;
+ const root=byName('root'),pivot=hipMid(),q=new T.Quaternion().setFromAxisAngle(X,T.MathUtils.degToRad(amount*.72));
+ const a=T.MathUtils.degToRad(amount),shift=amount>0?-.16*Math.sin(a):-.035*Math.sin(a);
+ const drop=amount>0?.045*Math.sin(a)**2:.004*Math.sin(a)**2;
+ const target=root.getWorldPosition(new T.Vector3()).sub(pivot).applyQuaternion(q).add(pivot).add(new T.Vector3(0,-drop,shift));
+ worldTurn(root,X,amount*.72);placeWorld(root,target);
+ // Flexión lumbar/torácica distribuida, en vez de una bisagra en el tórax alto.
+ spineTurn(X,amount*.28,[.22,.25,.23,.18,.12]);
+ if(!keepFeet('L')||!keepFeet('R'))throw new Error('Postura fuera del alcance de las piernas');
+ // Los brazos cuelgan aproximadamente por gravedad: no se proyectan hacia atrás.
+ for(const s of ['L','R']){
+  const share=Math.max(0,amount)/90;
+  worldTurn(byName('clavicle.'+s),X,-4*share);
+  worldTurn(byName('shoulder01.'+s),X,-6*share);
+  orientWorld(byName('upperarm01.'+s),neutralWorld.get(byName('upperarm01.'+s)).q.clone());
+ }
+}
+function calibrateTrunk(v,axis){
+ if(v===0)return;
+ const baseline=trunkAngle(axis),target=v;
+ // Cerca de cero conservamos una transición continua desde la pose validada.
+ const goal=Math.abs(v)<5?baseline+(v-baseline)*Math.abs(v)/5:target;
+ const pose=axis==='x'?trunkFlexPose:(amount)=>{restorePose();spineTurn(Z,-amount,[.22,.23,.22,.18,.15]);for(const s of ['L','R'])orientWorld(byName('upperarm01.'+s),neutralWorld.get(byName('upperarm01.'+s)).q.clone())};
+ let lo=Math.min(0,v*1.6),hi=Math.max(0,v*1.6);
+ // La búsqueda no requiere forzar una postura superior a la prevista.
+ if(axis==='x'){lo=Math.max(-28,lo);hi=Math.min(105,hi)}
+ for(let i=0;i<18;i++){const m=(lo+hi)/2;pose(m);if(trunkAngle(axis)<goal)lo=m;else hi=m}
+ pose((lo+hi)/2);
+}
+function hinge(s,upper,lower,end,v,forward){
+ const axis=direction(upper+'.'+s,lower+'.'+s);
+ const bend=forward.clone().addScaledVector(axis,-forward.dot(axis)).normalize();
+ const r=T.MathUtils.degToRad(Math.max(0,v));
+ pointAt(lower+'.'+s,end+'.'+s,axis.multiplyScalar(Math.cos(r)).addScaledVector(bend,Math.sin(r)));
+}
+function elbow(s,v){hinge(s,'upperarm01','lowerarm01','wrist',v,Z)}
+function knee(s,v){hinge(s,'upperleg01','lowerleg01','foot',v,Z.clone().negate())}
+function shoulderFlex(s,v){
+ const share=Math.max(0,v-20)/100;
+ worldTurn(byName('clavicle.'+s),X,-5*share);
+ worldTurn(byName('shoulder01.'+s),X,-8*share);
+ const sign=s==='L'?1:-1,r=T.MathUtils.degToRad(v);
+ // Mantiene la holgura lateral, calibrando la proyección sagital.
+ pointAt('upperarm01.'+s,'lowerarm01.'+s,new T.Vector3(sign*.07,-Math.cos(r),Math.sin(r)));
+}
+function wrist(s,v,flex){
+ const hand=direction('wrist.'+s,'finger3-1.'+s),width=pos('finger2-1.'+s).sub(pos('finger5-1.'+s));
+ width.addScaledVector(hand,-width.dot(hand)).normalize();
+ const sign=s==='L'?1:-1;
+ const axis=flex?width.multiplyScalar(-sign):hand.clone().cross(width).normalize();
+ worldTurn(byName('wrist.'+s),axis,v);
 }
 function applyMotion(){
  if(!model||!neutralPose.size)return;
- for(const b of bones)b.quaternion.copy(neutralPose.get(b));
- model.updateMatrixWorld(true);
- // Ejes anatómicos del hombro se calculan después del movimiento del tronco.
- for(const [key,v] of values)if(key.startsWith('Tronco:'))applyOther(key,v);
- for(const side of ['R','L'])shoulderAbduction(side,values.get(ABD+'|'+side)||0);
- for(const [key,v] of values)if(key.startsWith('Hombro: flexión'))applyOther(key,v);
- for(const [key,v] of values)if(!key.startsWith('Tronco:')&&!key.startsWith('Hombro:'))applyOther(key,v);
+ restorePose();
+ const n=$('motion').value,s=$('side').value,v=values.get(motionKey())||0;
+ if(n.startsWith('Antebrazo:')&&v===0){elbow(s,90);return}
+ if(n.startsWith('Tobillo:')&&v===0){knee(s,35);return}
+ if(v===0)return;
+ if(n===ABD)return shoulderAbduction(s,v);
+ if(n.startsWith('Hombro:'))return shoulderFlex(s,v);
+ if(n.startsWith('Codo:'))return elbow(s,v);
+ if(n.startsWith('Antebrazo:')){
+  elbow(s,90);
+  const sign=s==='L'?1:-1;
+  worldTurn(byName('lowerarm01.'+s),direction('lowerarm01.'+s,'wrist.'+s),sign*v*.55);
+  worldTurn(byName('lowerarm02.'+s),direction('lowerarm02.'+s,'wrist.'+s),sign*v*.45);return;
+ }
+ if(n.startsWith('Muñeca:'))return wrist(s,v,n.includes('flexión'));
+ if(n==='Tronco: flexión / extensión')return calibrateTrunk(v,'x');
+ if(n==='Tronco: inclinación lateral')return calibrateTrunk(v,'z');
+ if(n==='Tronco: rotación')return spineTurn(Y,v,[.08,.12,.20,.27,.33]);
+ if(n.startsWith('Cuello:')){
+  const axis=n.includes('flexión')?X:n.includes('inclinación')?Z:Y;
+  const sign=n.includes('inclinación')?-1:1;
+  ['neck01','neck02','neck03','head'].forEach((b,i)=>worldTurn(byName(b),axis,v*sign*[.24,.24,.24,.28][i]));return;
+ }
+ if(n.startsWith('Cadera:')){worldTurn(byName('upperleg01.'+s),X,-v);return}
+ if(n.startsWith('Rodilla:'))return knee(s,v);
+ if(n.startsWith('Tobillo:')){
+  // Pie libre para validar el tobillo sin atravesar el suelo; apoyo específico pendiente.
+  knee(s,35);worldTurn(byName('foot.'+s),X,-v);return;
+ }
 }
 function measuredAbduction(){
  const frame=torsoFrame(),s=$('side').value,sign=s==='L'?1:-1;
  const dir=armDirection(s),down=new T.Vector3(0,-1,0).applyQuaternion(frame),lateral=new T.Vector3(sign,0,0).applyQuaternion(frame);
  return T.MathUtils.radToDeg(Math.atan2(dir.dot(lateral),dir.dot(down)));
 }
-function syncMotion(){const v=values.get(motionKey())||0;$('angle').min=$('motion').value===ABD?0:-120;$('angle').value=v;$('value').textContent=v+'°';const m=$('measurement');m.hidden=!model||!neutralPose.size||$('motion').value!==ABD;if(!m.hidden)m.textContent='Ángulo frontal hombro–codo: '+measuredAbduction().toFixed(1)+'° (respecto a la vertical del tronco).';}
-$('motion').onchange=syncMotion;$('side').onchange=syncMotion;
-function selected(){return bones.find(b=>b.uuid===$('bone').value)}function sync(){const b=selected();const v=rotations.get(b)?.[$('axis').value]||0;$('angle').value=v;$('value').textContent=v+'°'}$('bone').onchange=sync;$('axis').onchange=sync;$('angle').oninput=()=>{values.set(motionKey(),Number($('angle').value));applyMotion();syncMotion()};$('reset').onclick=()=>{if(model){neutral();syncMotion()}};resize();
+function syncMotion(){
+ const n=$('motion').value,range=ranges[n],v=values.get(motionKey())||0;
+ $('side').disabled=n.startsWith('Tronco:')||n.startsWith('Cuello:');
+ $('angle').min=range[0];$('angle').max=range[1];$('angle').value=v;$('value').textContent=v+'°';
+ $('rangeInfo').textContent=range[0]+'° a '+range[1]+'° · '+range[2];
+ const m=$('measurement');m.hidden=!model||!neutralPose.size;
+ if(!m.hidden){
+  let angle=null,label='';
+  if(n===ABD){angle=measuredAbduction();label='Hombro (plano frontal)'}
+  else if(n.startsWith('Hombro:')){const dir=armDirection($('side').value);angle=T.MathUtils.radToDeg(Math.atan2(dir.z,-dir.y));label='Hombro (plano sagital)'}
+  else if(n.startsWith('Codo:')||n.startsWith('Rodilla:')){
+   const s=$('side').value,parts=n.startsWith('Codo:')?['upperarm01','lowerarm01','wrist']:['upperleg01','lowerleg01','foot'];
+   angle=T.MathUtils.radToDeg(direction(parts[0]+'.'+s,parts[1]+'.'+s).angleTo(direction(parts[1]+'.'+s,parts[2]+'.'+s)));label='Flexión entre segmentos';
+  } else if(n.startsWith('Tronco: flexión')){angle=trunkAngle('x');label='Inclinación del tronco'}
+  else if(n.startsWith('Tronco: inclinación')){angle=trunkAngle('z');label='Inclinación lateral del tronco'}
+  m.hidden=angle===null;if(!m.hidden)m.textContent=label+': '+angle.toFixed(1)+'° (esqueleto 3D).';
+ }
+}
+function selectTest(){values.clear();if(model&&neutralPose.size)applyMotion();syncMotion()}
+$('motion').onchange=selectTest;$('side').onchange=selectTest;
+$('angle').oninput=()=>{const r=ranges[$('motion').value],v=T.MathUtils.clamp(Number($('angle').value),r[0],r[1]);values.set(motionKey(),v);try{applyMotion();syncMotion()}catch(e){if(model&&neutralPose.size)restorePose();values.clear();syncMotion();$('status').textContent=e.message}};
+$('reset').onclick=()=>{if(model&&neutralPose.size){restorePose();values.clear();syncMotion()}};resize();syncMotion();
 </script></html>
